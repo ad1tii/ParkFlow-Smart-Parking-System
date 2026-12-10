@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | Smart Parking</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+                <h2>ParkFlow</h2>
+                <span>Parking Management</span>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/dashboard" class="active">
+                <span>▦</span>
+                Dashboard
+            </a>
+
+            <a href="/parking">
+                <span>▣</span>
+                Parking
+            </a>
+
+            <a href="/vehicles">
+                <span>▤</span>
+                Vehicle Records
+            </a>
+
+            <a href="/queue">
+                <span>⇆</span>
+                Waiting Queue
+            </a>
+
+            <a href="/search">
+                <span>⌕</span>
+                Search & Sort
+            </a>
+
+            <a href="/reports">
+                <span>▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+    <a href="{{ url_for('logout') }}">
+        <span>←</span>
+        Logout
+    </a>
+</div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <p class="page-label">OVERVIEW</p>
+
+                <h1>Dashboard</h1>
+            </div>
+
+
+            <div class="staff-info">
+
+                <div class="staff-avatar">
+                    S
+                </div>
+
+                <div>
+                    <strong>Parking Staff</strong>
+                    <small>Administrator</small>
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- STATISTICS -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    P
+                </div>
+
+                <div>
+                    <span>Total Slots</span>
+                    <strong>{{ total_slots }}</strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    ✓
+                </div>
+
+                <div>
+                    <span>Available</span>
+                    <strong>{{ available_slots }}</strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    ●
+                </div>
+
+                <div>
+                    <span>Occupied</span>
+                    <strong>{{ occupied_slots }}</strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    Q
+                </div>
+
+                <div>
+                    <span>Waiting</span>
+                    <strong>{{ waiting_count }}</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PARKING AREA -->
+
+        <section class="content-grid">
+
+            <div class="panel parking-panel">
+
+                <div class="panel-header">
+
+                    <div>
+                        <h2>Parking Slots</h2>
+
+                        <p>
+                            Current parking availability
+                        </p>
+                    </div>
+
+                    <a href="/parking" class="small-button">
+                        Manage Parking
+                    </a>
+
+                </div>
+
+
+                <div class="parking-grid">
+
+                    {% for slot in slots %}
+
+                    <div class="parking-slot
+                        {% if slot.occupied %}
+                            occupied
+                        {% else %}
+                            available
+                        {% endif %}">
+
+                        <strong>
+                            {{ slot.name }}
+                        </strong>
+
+                        <span>
+                            {% if slot.occupied %}
+                                Occupied
+                            {% else %}
+                                Available
+                            {% endif %}
+                        </span>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <!-- QUICK ACTIONS -->
+
+            <div class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+                        <h2>Quick Actions</h2>
+
+                        <p>
+                            Common parking operations
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="quick-actions">
+
+                    <a href="/parking">
+                        <strong>+ Park Vehicle</strong>
+                        <span>Add a new vehicle</span>
+                    </a>
+
+                    <a href="/vehicles">
+                        <strong>Vehicle Records</strong>
+                        <span>View parking history</span>
+                    </a>
+
+                    <a href="/queue">
+                        <strong>Waiting Queue</strong>
+                        <span>Manage waiting vehicles</span>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RECENT RECORDS -->
+
+        <section class="panel records-panel">
+
+            <div class="panel-header">
+
+                <div>
+                    <h2>Recent Parking Records</h2>
+
+                    <p>
+                        Latest vehicle activity
+                    </p>
+                </div>
+
+                <a href="/vehicles" class="small-button">
+                    View All
+                </a>
+
+            </div>
+
+
+            {% if recent_records %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Vehicle Number</th>
+                            <th>Owner</th>
+                            <th>Vehicle Type</th>
+                            <th>Slot</th>
+                            <th>Entry Time</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for record in recent_records %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {{ record.vehicle_number }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ record.owner_name }}
+                            </td>
+
+                            <td>
+                                {{ record.vehicle_type }}
+                            </td>
+
+                            <td>
+                                {{ record.parking_slot }}
+                            </td>
+
+                            <td>
+                                {{ record.entry_time }}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <div>▤</div>
+
+                <h3>No parking records yet</h3>
+
+                <p>
+                    Vehicle records will appear here
+                    when parking operations begin.
+                </p>
+
+                <a href="/parking" class="small-button">
+                    Park First Vehicle
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

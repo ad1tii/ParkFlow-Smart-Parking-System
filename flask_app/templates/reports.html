@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports | ParkFlow</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">P</div>
+
+            <div>
+                <div class="brand-name">ParkFlow</div>
+                <div class="brand-subtitle">Parking Management</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+
+            <a href="{{ url_for('dashboard') }}">
+                ▦ &nbsp;&nbsp; Dashboard
+            </a>
+
+            <a href="{{ url_for('parking') }}">
+                ▣ &nbsp;&nbsp; Parking
+            </a>
+
+            <a href="{{ url_for('vehicles') }}">
+                ▤ &nbsp;&nbsp; Vehicle Records
+            </a>
+
+            <a href="{{ url_for('queue') }}">
+                ⇄ &nbsp;&nbsp; Waiting Queue
+            </a>
+
+            <a href="{{ url_for('search') }}">
+                ⌕ &nbsp;&nbsp; Search & Sort
+            </a>
+
+            <a href="{{ url_for('reports') }}" class="active">
+                ▥ &nbsp;&nbsp; Reports
+            </a>
+
+        </nav>
+
+        <div class="logout">
+            <a href="{{ url_for('logout') }}">
+                <span>←</span>
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main">
+
+        <div class="page-label">
+            REPORTS
+        </div>
+
+        <h1>Parking Reports</h1>
+
+        <p class="subtitle">
+            View parking activity and payment history.
+        </p>
+
+        <!-- SUMMARY CARDS -->
+
+        <div class="summary">
+
+            <!-- TOTAL RECORDS -->
+
+            <div class="summary-card">
+                <div class="summary-title">
+                    Total Records
+                </div>
+
+                <div class="summary-value">
+                    {{ report_records|length }}
+                </div>
+            </div>
+
+            <!-- COMPLETED PAYMENTS -->
+
+            <div class="summary-card">
+                <div class="summary-title">
+                    Completed Payments
+                </div>
+
+                <div class="summary-value">
+                    {% set ns = namespace(paid_count=0) %}
+
+                    {% for record in report_records %}
+                        {% if record.payment_status == "Paid" %}
+                            {% set ns.paid_count = ns.paid_count + 1 %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {{ ns.paid_count }}
+                </div>
+            </div>
+
+            <!-- TOTAL REVENUE -->
+
+            <div class="summary-card">
+                <div class="summary-title">
+                    Total Revenue
+                </div>
+
+                <div class="summary-value">
+                    ₹{{ "%.2f"|format(
+                        report_records
+                        |selectattr("amount", "number")
+                        |sum(attribute="amount")
+                    ) }}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- REPORT TABLE -->
+
+        <div class="report-box">
+
+            <div class="report-header">
+                <h2>Parking & Payment History</h2>
+            </div>
+
+            {% if report_records %}
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>VEHICLE</th>
+                        <th>OWNER</th>
+                        <th>TYPE</th>
+                        <th>SLOT</th>
+                        <th>ENTRY TIME</th>
+                        <th>EXIT TIME</th>
+                        <th>DURATION</th>
+                        <th>FEE</th>
+                        <th>PAYMENT MODE</th>
+                        <th>PAYMENT TIME</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for record in report_records %}
+                    <tr>
+
+                        <td class="vehicle">
+                            {{ record.vehicle_number }}
+                        </td>
+
+                        <td>
+                            {{ record.owner_name }}
+                        </td>
+
+                        <td>
+                            {{ record.vehicle_type }}
+                        </td>
+
+                        <td>
+                            <span class="slot">
+                                {{ record.parking_slot }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ record.entry_time }}
+                        </td>
+
+                        <td>
+                            {% if record.leaving_time %}
+                                {{ record.leaving_time }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if record.duration_minutes %}
+                                {% set hours =
+                                    record.duration_minutes // 60 %}
+                                {% set minutes =
+                                    record.duration_minutes % 60 %}
+
+                                {% if hours > 0 %}
+                                    {{ hours }}h {{ minutes }}m
+                                {% else %}
+                                    {{ minutes }} min
+                                {% endif %}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td class="amount">
+                            {% if record.amount is not none %}
+                                ₹{{ "%.2f"|format(record.amount) }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if record.payment_method %}
+                                {{ record.payment_method }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if record.payment_time %}
+                                {{ record.payment_time }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if record.payment_status == "Paid" %}
+                                <span class="paid">Paid</span>
+                            {% elif record.payment_status %}
+                                <span class="pending">
+                                    {{ record.payment_status }}
+                                </span>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            {% else %}
+
+                <div class="no-data">
+                    No parking or payment records
+                    are available yet.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </main>
+
+</div>
+</body>
+</html>

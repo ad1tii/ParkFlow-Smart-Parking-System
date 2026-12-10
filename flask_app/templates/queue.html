@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Waiting Queue | ParkFlow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        /* =====================================================
+           QUEUE PAGE
+           ===================================================== */
+
+        .queue-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .queue-stat {
+            background: white;
+            border: 1px solid #e2e7ed;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .queue-stat-label {
+            display: block;
+            color: #718096;
+            font-size: 12px;
+            margin-bottom: 9px;
+        }
+
+        .queue-stat-value {
+            font-size: 27px;
+            font-weight: bold;
+            color: #172033;
+        }
+
+        .queue-stat-note {
+            display: block;
+            color: #8a96a6;
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+
+        /* =====================================================
+           NEXT VEHICLE
+           ===================================================== */
+
+        .next-vehicle-card {
+            background: #172033;
+            color: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+        }
+
+        .next-label {
+            font-size: 11px;
+            letter-spacing: 1.2px;
+            color: #aeb8c7;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .next-vehicle-number {
+            font-size: 23px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .next-vehicle-details {
+            color: #c5cfdb;
+            font-size: 13px;
+        }
+
+        .next-badge {
+            padding: 10px 15px;
+            border-radius: 8px;
+            background: #2b3b50;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+
+        /* =====================================================
+           MAIN QUEUE LAYOUT
+           ===================================================== */
+
+        .queue-layout {
+            display: grid;
+            grid-template-columns: 0.9fr 1.4fr;
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+
+
+        /* =====================================================
+           ADD FORM
+           ===================================================== */
+
+        .queue-form {
+            display: grid;
+            gap: 15px;
+        }
+
+        .queue-form .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .queue-form label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #344054;
+        }
+
+        .queue-form input,
+        .queue-form select {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid #d9e0e7;
+            border-radius: 8px;
+            background: white;
+            color: #172033;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .queue-form input:focus,
+        .queue-form select:focus {
+            border-color: #7b8798;
+        }
+
+        .queue-submit {
+            border: none;
+            background: #172033;
+            color: white;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .queue-submit:hover {
+            background: #26364a;
+        }
+
+
+        /* =====================================================
+           QUEUE STATUS
+           ===================================================== */
+
+        .status-box {
+            display: grid;
+            gap: 14px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 15px;
+            border: 1px solid #e5e9ee;
+            border-radius: 9px;
+            background: #fafbfc;
+        }
+
+        .status-row span {
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .status-row strong {
+            font-size: 14px;
+        }
+
+        .status-good {
+            color: #28733a;
+        }
+
+        .status-warning {
+            color: #9a6700;
+        }
+
+
+        /* =====================================================
+           QUEUE LIST
+           ===================================================== */
+
+        .queue-list-panel {
+            background: white;
+            border: 1px solid #e2e7ed;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .queue-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 17px;
+        }
+
+        .queue-list-header h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .queue-list-header p {
+            margin: 5px 0 0;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .queue-count-badge {
+            padding: 7px 11px;
+            border-radius: 20px;
+            background: #eef2f6;
+            color: #344054;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+
+        .queue-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 5px;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .queue-item:last-child {
+            border-bottom: none;
+        }
+
+        .queue-item.first {
+            background: #fafbfc;
+            border-radius: 9px;
+            padding: 15px 12px;
+            margin-bottom: 5px;
+        }
+
+        .queue-position {
+            width: 35px;
+            height: 35px;
+            min-width: 35px;
+            border-radius: 50%;
+            background: #eef2f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .queue-item.first .queue-position {
+            background: #172033;
+            color: white;
+        }
+
+        .queue-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .queue-details strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .queue-details span {
+            display: block;
+            color: #5f6b7a;
+            font-size: 12px;
+        }
+
+        .queue-details small {
+            display: block;
+            color: #8a96a6;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .wait-time {
+            text-align: right;
+            min-width: 75px;
+        }
+
+        .wait-time strong {
+            display: block;
+            font-size: 12px;
+        }
+
+        .wait-time span {
+            color: #8a96a6;
+            font-size: 10px;
+        }
+
+        .remove-button {
+            border: 1px solid #d9e0e7;
+            background: white;
+            color: #596575;
+            padding: 8px 11px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .remove-button:hover {
+            background: #f5f6f8;
+        }
+
+
+        /* =====================================================
+           EMPTY STATE
+           ===================================================== */
+
+        .empty-state {
+            text-align: center;
+            padding: 45px 20px;
+            color: #718096;
+        }
+
+        .empty-icon {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: #eef2f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .empty-state h3 {
+            color: #172033;
+            margin: 0 0 7px;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 12px;
+        }
+
+
+        /* =====================================================
+           INFORMATION PANEL
+           ===================================================== */
+
+        .queue-info {
+            background: white;
+            border: 1px solid #e2e7ed;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .queue-info h2 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+
+        .queue-info-subtitle {
+            margin: 0 0 17px;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .info-card {
+            border: 1px solid #e5e9ee;
+            border-radius: 9px;
+            padding: 15px;
+            background: #fafbfc;
+        }
+
+        .info-card strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .info-card span {
+            color: #718096;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+
+        /* =====================================================
+           ALERT
+           ===================================================== */
+
+        .alert {
+            margin-bottom: 20px;
+        }
+
+
+        /* =====================================================
+           RESPONSIVE
+           ===================================================== */
+
+        @media (max-width: 1100px) {
+
+            .queue-stat-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .queue-layout {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+
+        @media (max-width: 700px) {
+
+            .queue-stat-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .next-vehicle-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .wait-time {
+                display: none;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+
+                <h2>ParkFlow</h2>
+
+                <span>
+                    Parking Management
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="{{ url_for('dashboard') }}">
+
+                <span>▦</span>
+
+                Dashboard
+
+            </a>
+
+
+            <a href="{{ url_for('parking') }}">
+
+                <span>▣</span>
+
+                Parking
+
+            </a>
+
+
+            <a href="{{ url_for('vehicles') }}">
+
+                <span>▤</span>
+
+                Vehicle Records
+
+            </a>
+
+
+            <a href="{{ url_for('queue') }}"
+               class="active">
+
+                <span>⇆</span>
+
+                Waiting Queue
+
+            </a>
+
+
+            <a href="/search">
+
+                <span>⌕</span>
+
+                Search & Sort
+
+            </a>
+
+
+            <a href="{{ url_for('reports') }}">
+
+                <span>▥</span>
+
+                Reports
+
+            </a>
+
+        </nav>
+
+<div class="sidebar-bottom">
+    <a href="{{ url_for('logout') }}">
+        <span>←</span>
+        Logout
+    </a>
+</div>
+
+    </aside>
+
+
+
+    <!-- =====================================================
+         MAIN CONTENT
+         ===================================================== -->
+
+    <main class="main-content">
+
+
+        <header class="topbar">
+
+            <div>
+
+                <p class="page-label">
+                    QUEUE MANAGEMENT
+                </p>
+
+                <h1>
+                    Waiting Queue
+                </h1>
+
+            </div>
+
+        </header>
+
+
+
+        <!-- =================================================
+             FLASH MESSAGES
+             ================================================= -->
+
+        {% with messages = get_flashed_messages() %}
+
+            {% if messages %}
+
+                {% for message in messages %}
+
+                    <div class="alert">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+
+
+        <!-- =================================================
+             QUEUE STATISTICS
+             ================================================= -->
+
+        <section class="queue-stat-grid">
+
+
+            <div class="queue-stat">
+
+                <span class="queue-stat-label">
+                    Vehicles Waiting
+                </span>
+
+                <strong class="queue-stat-value">
+                    {{ queue_count }}
+                </strong>
+
+                <span class="queue-stat-note">
+                    Vehicles currently in line
+                </span>
+
+            </div>
+
+
+
+            <div class="queue-stat">
+
+                <span class="queue-stat-label">
+                    Available Slots
+                </span>
+
+                <strong class="queue-stat-value">
+                    {{ available_slots }}
+                </strong>
+
+                <span class="queue-stat-note">
+                    Slots currently free
+                </span>
+
+            </div>
+
+
+
+            <div class="queue-stat">
+
+                <span class="queue-stat-label">
+                    Occupied Slots
+                </span>
+
+                <strong class="queue-stat-value">
+                    {{ occupied_slots }}
+                </strong>
+
+                <span class="queue-stat-note">
+                    Vehicles currently parked
+                </span>
+
+            </div>
+
+
+
+            <div class="queue-stat">
+
+                <span class="queue-stat-label">
+                    Estimated Queue Wait
+                </span>
+
+                <strong class="queue-stat-value">
+
+                    {% if queue_count > 0 %}
+
+                        {{ estimated_wait }} min
+
+                    {% else %}
+
+                        —
+
+                    {% endif %}
+
+                </strong>
+
+                <span class="queue-stat-note">
+                    Approximate operational estimate
+                </span>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =================================================
+             NEXT VEHICLE
+             ================================================= -->
+
+        {% if next_vehicle %}
+
+        <section class="next-vehicle-card">
+
+            <div>
+
+                <div class="next-label">
+                    NEXT VEHICLE IN LINE
+                </div>
+
+                <div class="next-vehicle-number">
+                    {{ next_vehicle["vehicle_number"] }}
+                </div>
+
+                <div class="next-vehicle-details">
+
+                    {{ next_vehicle["owner_name"] }}
+
+                    &nbsp;·&nbsp;
+
+                    {{ next_vehicle["vehicle_type"] }}
+
+                </div>
+
+            </div>
+
+
+            <div class="next-badge">
+
+                Priority Position #1
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+
+
+        <!-- =================================================
+             ADD VEHICLE + PARKING STATUS
+             ================================================= -->
+
+        <div class="queue-layout">
+
+
+            <!-- ADD VEHICLE -->
+
+            <section class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <h2>
+                            Add Vehicle
+                        </h2>
+
+                        <p>
+                            Add a vehicle when no parking slot is currently available.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <form
+                    method="POST"
+                    action="{{ url_for('add_to_queue') }}"
+                    class="queue-form">
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Vehicle Number
+                        </label>
+
+                        <input
+                            type="text"
+                            name="vehicle_number"
+                            placeholder="KL01AB1234"
+                            required>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Owner Name
+                        </label>
+
+                        <input
+                            type="text"
+                            name="owner_name"
+                            placeholder="Enter owner name"
+                            required>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Vehicle Type
+                        </label>
+
+                        <select name="vehicle_type">
+
+                            <option value="Car">
+                                Car
+                            </option>
+
+                            <option value="Bike">
+                                Bike
+                            </option>
+
+                            <option value="SUV">
+                                SUV
+                            </option>
+
+                            <option value="Van">
+                                Van
+                        </option>
+
+                        <option value="Auto Rickshaw">
+                            Auto Rickshaw
+                        </option>
+
+                        <option value="Truck">
+                             Truck
+                        </option>
+
+                        <option value="Bus">
+                            Bus
+                        </option>
+
+
+                        </select>
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        class="queue-submit">
+
+                        Add to Waiting Queue
+
+                    </button>
+
+                </form>
+
+            </section>
+
+
+
+            <!-- PARKING STATUS -->
+
+            <section class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <h2>
+                            Live Parking Status
+                        </h2>
+
+                        <p>
+                            Current capacity information for queue management.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="status-box">
+
+
+                    <div class="status-row">
+
+                        <span>
+                            Parking Capacity
+                        </span>
+
+                        <strong>
+                            {{ occupied_slots }} / {{ total_slots if total_slots is defined else occupied_slots + available_slots }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="status-row">
+
+                        <span>
+                            Free Parking Slots
+                        </span>
+
+                        <strong class="
+                            {% if available_slots > 0 %}
+                                status-good
+                            {% else %}
+                                status-warning
+                            {% endif %}
+                        ">
+
+                            {{ available_slots }}
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="status-row">
+
+                        <span>
+                            Vehicles Waiting
+                        </span>
+
+                        <strong>
+                            {{ queue_count }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="status-row">
+
+                        <span>
+                            Queue Processing
+                        </span>
+
+                        <strong>
+
+                            {% if available_slots > 0 and queue_count > 0 %}
+
+                                <span class="status-good">
+                                    Slot Available
+
+                                </span>
+
+                            {% elif queue_count > 0 %}
+
+                                <span class="status-warning">
+                                    Waiting for Exit
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-good">
+                                    No Waiting Vehicles
+
+                                </span>
+
+                            {% endif %}
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+
+
+        <!-- =================================================
+             CURRENT QUEUE
+             ================================================= -->
+
+        <section class="queue-list-panel">
+
+
+            <div class="queue-list-header">
+
+                <div>
+
+                    <h2>
+                        Current Queue
+                    </h2>
+
+                    <p>
+                        Vehicles waiting for the next available parking slot.
+                    </p>
+
+                </div>
+
+
+                <div class="queue-count-badge">
+
+                    {{ queue_count }}
+                    waiting
+
+                </div>
+
+            </div>
+
+
+
+            {% if queue_records %}
+
+
+                {% for vehicle in queue_records %}
+
+
+                <div class="queue-item
+                    {% if vehicle.position == 1 %}
+                        first
+                    {% endif %}
+                ">
+
+
+                    <!-- POSITION -->
+
+                    <div class="queue-position">
+
+                        {{ vehicle.position }}
+
+                    </div>
+
+
+
+                    <!-- DETAILS -->
+
+                    <div class="queue-details">
+
+                        <strong>
+
+                            {{ vehicle.vehicle_number }}
+
+                        </strong>
+
+
+                        <span>
+
+                            {{ vehicle.owner_name }}
+
+                            &nbsp;·&nbsp;
+
+                            {{ vehicle.vehicle_type }}
+
+                        </span>
+
+
+                        <small>
+
+                            Joined:
+                            {{ vehicle.request_time }}
+
+                        </small>
+
+                    </div>
+
+
+
+                    <!-- WAITING TIME -->
+
+                    <div class="wait-time">
+
+                        <strong>
+
+                            {% if vehicle.waiting_minutes > 0 %}
+
+                                {{ vehicle.waiting_minutes }} min
+
+                            {% else %}
+
+                                Just now
+
+                            {% endif %}
+
+                        </strong>
+
+                        <span>
+                            waiting
+                        </span>
+
+                    </div>
+
+
+
+                    <!-- REMOVE -->
+
+                    <form
+                        method="POST"
+                        action="{{ url_for(
+                            'remove_from_queue',
+                            queue_id=vehicle.id
+                        ) }}">
+
+                        <button
+                            type="submit"
+                            class="remove-button">
+
+                            Remove
+
+                        </button>
+
+                    </form>
+
+
+                </div>
+
+
+                {% endfor %}
+
+
+            {% else %}
+
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">
+                        ⇆
+                    </div>
+
+                    <h3>
+                        Queue is clear
+                    </h3>
+
+                    <p>
+                        There are currently no vehicles waiting for a parking slot.
+                    </p>
+
+                </div>
+
+
+            {% endif %}
+
+
+        </section>
+
+
+
+        <!-- =================================================
+             USEFUL PARKING INFORMATION
+             ================================================= -->
+
+        <section class="queue-info"
+                 style="margin-top:22px;">
+
+            <h2>
+                Queue Management
+            </h2>
+
+            <p class="queue-info-subtitle">
+                ParkFlow automatically handles waiting vehicles when parking becomes available.
+            </p>
+
+
+            <div class="info-grid">
+
+
+                <div class="info-card">
+
+                    <strong>
+                        Next Vehicle
+                    </strong>
+
+                    <span>
+
+                        The vehicle at position #1 is considered first
+                        when a parking slot becomes available.
+
+                    </span>
+
+                </div>
+
+
+
+                <div class="info-card">
+
+                    <strong>
+                        Automatic Assignment
+                    </strong>
+
+                    <span>
+
+                        When a parked vehicle exits successfully,
+                        the next waiting vehicle can automatically receive
+                        the newly available slot.
+
+                    </span>
+
+                </div>
+
+
+
+                <div class="info-card">
+
+                    <strong>
+                        Fair Waiting
+                    </strong>
+
+                    <span>
+
+                        Vehicles are handled according to their
+                        arrival order so earlier requests are not skipped.
+
+                    </span>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

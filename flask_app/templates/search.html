@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Search & Sort | ParkFlow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+
+                <h2>
+                    ParkFlow
+                </h2>
+
+                <span>
+                    Parking Management
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/dashboard">
+                <span>▦</span>
+                Dashboard
+            </a>
+
+            <a href="/parking">
+                <span>▣</span>
+                Parking
+            </a>
+
+            <a href="/vehicles">
+                <span>▤</span>
+                Vehicle Records
+            </a>
+
+            <a href="/queue">
+                <span>⇆</span>
+                Waiting Queue
+            </a>
+
+            <a href="/search"
+               class="active">
+
+                <span>⌕</span>
+                Search & Sort
+
+            </a>
+
+            <a href="/reports">
+                <span>▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+
+       <div class="sidebar-bottom">
+    <a href="{{ url_for('logout') }}">
+        <span>←</span>
+        Logout
+    </a>
+</div>
+
+    </aside>
+
+
+
+    <!-- =====================================================
+         MAIN CONTENT
+         ===================================================== -->
+
+    <main class="main-content">
+
+
+        <!-- TOP BAR -->
+
+        <header class="topbar">
+
+            <div>
+
+                <p class="page-label">
+                    PARKING OPERATIONS
+                </p>
+
+                <h1>
+                    Search & Sort
+                </h1>
+
+            </div>
+
+
+            <div class="staff-info">
+
+                <div class="staff-avatar">
+                    S
+                </div>
+
+                <div>
+
+                    <strong>
+                        Parking Staff
+                    </strong>
+
+                    <small>
+                        Administrator
+                    </small>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+
+        <!-- =================================================
+             SEARCH
+             ================================================= -->
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Search Vehicle Records
+                    </h2>
+
+                    <p>
+                        Find a vehicle, owner or parking slot
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <form method="POST"
+                  action="{{ url_for('search') }}">
+
+
+                <div style="
+                    display:grid;
+                    grid-template-columns: 220px 1fr auto;
+                    gap:15px;
+                    align-items:end;
+                ">
+
+
+                    <!-- SEARCH FIELD -->
+
+                    <div>
+
+                        <label>
+                            Search By
+                        </label>
+
+                        <select
+                            name="search_field"
+                            style="
+                                width:100%;
+                                padding:12px;
+                                border:1px solid #ddd;
+                                border-radius:8px;
+                                margin-top:8px;
+                            "
+                        >
+
+                            <option
+                                value="vehicle_number"
+                                {% if search_field == "vehicle_number" %}
+                                selected
+                                {% endif %}
+                            >
+                                Vehicle Number
+                            </option>
+
+
+                            <option
+                                value="owner_name"
+                                {% if search_field == "owner_name" %}
+                                selected
+                                {% endif %}
+                            >
+                                Owner Name
+                            </option>
+
+
+                            <option
+                                value="parking_slot"
+                                {% if search_field == "parking_slot" %}
+                                selected
+                                {% endif %}
+                            >
+                                Parking Slot
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <!-- SEARCH VALUE -->
+
+                    <div>
+
+                        <label>
+                            Search Value
+                        </label>
+
+                        <input
+                            type="text"
+                            name="search_value"
+                            value="{{ search_term }}"
+                            placeholder="Enter search value"
+                            required
+                            style="
+                                width:100%;
+                                padding:12px;
+                                border:1px solid #ddd;
+                                border-radius:8px;
+                                margin-top:8px;
+                                box-sizing:border-box;
+                            "
+                        >
+
+                    </div>
+
+
+
+                    <!-- BUTTON -->
+
+                    <button
+                        type="submit"
+                        class="small-button"
+                        style="
+                            border:none;
+                            cursor:pointer;
+                            padding:12px 20px;
+                        "
+                    >
+
+                        Search
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+
+        <!-- =================================================
+             SEARCH RESULT
+             ================================================= -->
+
+        {% if search_performed %}
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Search Result
+                    </h2>
+
+                    <p>
+                        Matching parking record
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            {% if search_result %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Vehicle Number
+                            </th>
+
+                            <th>
+                                Owner
+                            </th>
+
+                            <th>
+                                Vehicle Type
+                            </th>
+
+                            <th>
+                                Parking Slot
+                            </th>
+
+                            <th>
+                                Entry Time
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                     
+{% for record in search_result %}
+<tr>
+    <td><strong>{{ record.vehicle_number }}</strong></td>
+    <td>{{ record.owner_name }}</td>
+    <td>{{ record.vehicle_type }}</td>
+    <td>{{ record.parking_slot }}</td>
+    <td>{{ record.entry_time }}</td>
+    <td>
+        {% if record.leaving_time %}
+            Completed
+        {% else %}
+            Currently Parked
+        {% endif %}
+    </td>
+</tr>
+{% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <div>
+                    ⌕
+                </div>
+
+                <h3>
+                    Vehicle Not Found
+                </h3>
+
+                <p>
+
+                    No record was found for
+
+                    <strong>
+                        {{ search_term }}
+                    </strong>.
+
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+
+
+        <!-- =================================================
+             SORT
+             ================================================= -->
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Sort Parking Records
+                    </h2>
+
+                    <p>
+                        Arrange actual parking records for analysis
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <form method="GET"
+                  action="{{ url_for('search') }}">
+
+
+                <div style="
+                    display:grid;
+                    grid-template-columns:1fr auto;
+                    gap:15px;
+                    align-items:end;
+                ">
+
+
+                    <div>
+
+                        <label>
+                            Sort Records By
+                        </label>
+
+                        <select
+                            name="sort"
+                            style="
+                                width:100%;
+                                padding:12px;
+                                border:1px solid #ddd;
+                                border-radius:8px;
+                                margin-top:8px;
+                            "
+                        >
+
+                            <option
+                                value="vehicle_number"
+                                {% if sort_option == "vehicle_number" %}
+                                selected
+                                {% endif %}
+                            >
+                                Vehicle Number
+                            </option>
+
+
+                            <option
+                                value="owner_name"
+                                {% if sort_option == "owner_name" %}
+                                selected
+                                {% endif %}
+                            >
+                                Owner Name
+                            </option>
+
+
+                            <option
+                                value="parking_slot"
+                                {% if sort_option == "parking_slot" %}
+                                selected
+                                {% endif %}
+                            >
+                                Parking Slot
+                            </option>
+
+
+                            <option
+                                value="entry_time"
+                                {% if sort_option == "entry_time" %}
+                                selected
+                                {% endif %}
+                            >
+                                Entry Time
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <button
+                        type="submit"
+                        class="small-button"
+                        style="
+                            border:none;
+                            cursor:pointer;
+                            padding:12px 20px;
+                        "
+                    >
+
+                        Sort Records
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+
+        <!-- =================================================
+             SORTED RESULT
+             ================================================= -->
+
+        {% if sort_requested %}
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Sorted Records
+                    </h2>
+
+                    <p>
+                        Parking records arranged by your selection
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            {% if sorted_records %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Vehicle Number
+                            </th>
+
+                            <th>
+                                Owner
+                            </th>
+
+                            <th>
+                                Vehicle Type
+                            </th>
+
+                            <th>
+                                Slot
+                            </th>
+
+                            <th>
+                                Entry Time
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for record in sorted_records %}
+
+                        <tr>
+
+                            <td>
+
+                                <strong>
+                                    {{ record.vehicle_number }}
+                                </strong>
+
+                            </td>
+
+                            <td>
+                                {{ record.owner_name }}
+                            </td>
+
+                            <td>
+                                {{ record.vehicle_type }}
+                            </td>
+
+                            <td>
+                                {{ record.parking_slot }}
+                            </td>
+
+                            <td>
+                                {{ record.entry_time }}
+                            </td>
+
+                            <td>
+
+                                {% if record.leaving_time %}
+
+                                    Completed
+
+                                {% else %}
+
+                                    Currently Parked
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <div>
+                    ▤
+                </div>
+
+                <h3>
+                    No Records Available
+                </h3>
+
+                <p>
+                    Parking records will appear here after vehicles are recorded.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Parking | ParkFlow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+                <h2>ParkFlow</h2>
+                <span>Parking Management</span>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/dashboard">
+                <span>▦</span>
+                Dashboard
+            </a>
+
+            <a href="/parking" class="active">
+                <span>▣</span>
+                Parking
+            </a>
+
+            <a href="/vehicles">
+                <span>▤</span>
+                Vehicle Records
+            </a>
+
+            <a href="/queue">
+                <span>⇆</span>
+                Waiting Queue
+            </a>
+
+            <a href="/search">
+                <span>⌕</span>
+                Search & Sort
+            </a>
+
+            <a href="/reports">
+                <span>▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+    <a href="{{ url_for('logout') }}">
+        <span>←</span>
+        Logout
+    </a>
+</div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+
+    <main class="main-content">
+
+
+        <header class="topbar">
+
+            <div>
+
+                <p class="page-label">
+                    PARKING OPERATIONS
+                </p>
+
+                <h1>
+                    Parking Management
+                </h1>
+
+            </div>
+
+        </header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+        <!-- VEHICLE ENTRY -->
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Vehicle Entry
+                    </h2>
+
+                    <p>
+                        Register a vehicle and assign a parking slot.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <form method="POST"
+                  class="parking-form">
+
+
+                <div class="form-group">
+
+                    <label for="vehicle_number">
+                        Vehicle Number
+                    </label>
+
+                    <input
+                        type="text"
+                        id="vehicle_number"
+                        name="vehicle_number"
+                        placeholder="Enter vehicle number"
+                        required>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="owner_name">
+                        Owner Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="owner_name"
+                        name="owner_name"
+                        placeholder="Enter owner name"
+                        required>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="vehicle_type">
+                        Vehicle Type
+                    </label>
+
+                    <select
+                        id="vehicle_type"
+                        name="vehicle_type"
+                        required>
+
+                        <option value="Car">
+                            Car
+                        </option>
+
+                        <option value="Bike">
+                            Bike
+                        </option>
+
+                        <option value="SUV">
+                            SUV
+                        </option>
+
+                        <option value="Van">
+                            Van
+                        </option>
+
+                        <option value="Auto Rickshaw">
+                            Auto Rickshaw
+                        </option>
+
+                        <option value="Truck">
+                            Truck
+                        </option>
+
+                        <option value="Bus">
+                            Bus
+                        </option>
+
+            
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="entry_time">
+                        Entry Time
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="entry_time"
+                        name="entry_time"
+                        required>
+
+                </div>
+
+
+                <!-- PREFERRED SLOT -->
+
+                <div class="form-group">
+
+                    <label for="preferred_slot">
+                        Preferred Parking Slot
+                    </label>
+
+                    <select
+                        id="preferred_slot"
+                        name="preferred_slot">
+
+                        <option value="Automatic">
+                            Automatic
+                        </option>
+
+                        {% for slot in available_slots %}
+
+                        <option value="{{ slot }}">
+                            {{ slot }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <small>
+                        Choose a specific available slot or let the system assign one automatically.
+                    </small>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button
+                        type="submit"
+                        class="small-button">
+
+                        Register Vehicle
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- CURRENT PARKING -->
+
+        <section class="panel records-panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Currently Parked
+                    </h2>
+
+                    <p>
+                        Vehicles currently inside the parking lot.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            {% set active_records = [] %}
+
+            {% for record in records %}
+
+                {% if not record["leaving_time"] %}
+
+                    {% set _ = active_records.append(record) %}
+
+                {% endif %}
+
+            {% endfor %}
+
+
+            {% if active_records %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Vehicle Number
+                            </th>
+
+                            <th>
+                                Owner
+                            </th>
+
+                            <th>
+                                Vehicle Type
+                            </th>
+
+                            <th>
+                                Slot
+                            </th>
+
+                            <th>
+                                Entry Time
+                            </th>
+
+                            <th>
+                                Action
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                    {% for record in active_records %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {{ record["vehicle_number"] }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ record["owner_name"] }}
+                            </td>
+
+                            <td>
+                                {{ record["vehicle_type"] }}
+                            </td>
+
+                            <td>
+                                <span class="slot-badge">
+                                    {{ record["parking_slot"] }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ record["entry_time"] }}
+                            </td>
+
+                            <td>
+
+                                <a
+                                    href="/process-exit/{{ record['id'] }}"
+                                    class="small-button">
+
+                                    Process Exit
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <div>▣</div>
+
+                <h3>
+                    No vehicles currently parked
+                </h3>
+
+                <p>
+                    Registered vehicles will appear here.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

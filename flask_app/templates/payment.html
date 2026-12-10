@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Payment | ParkFlow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+                <h2>ParkFlow</h2>
+                <span>Parking Management</span>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/dashboard">
+                <span>▦</span>
+                Dashboard
+            </a>
+
+            <a href="/parking" class="active">
+                <span>▣</span>
+                Parking
+            </a>
+
+            <a href="/vehicles">
+                <span>▤</span>
+                Vehicle Records
+            </a>
+
+            <a href="/queue">
+                <span>⇆</span>
+                Waiting Queue
+            </a>
+
+            <a href="/search">
+                <span>⌕</span>
+                Search & Sort
+            </a>
+
+            <a href="/algorithms">
+                <span>◇</span>
+                Algorithms
+            </a>
+
+            <a href="/reports">
+                <span>▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+
+            <a href="/parking">
+                <span>←</span>
+                Back to Parking
+            </a>
+
+        </div>
+
+    </aside>
+
+
+
+    <main class="main-content">
+
+
+        <header class="topbar">
+
+            <div>
+
+                <p class="page-label">
+                    EXIT & PAYMENT
+                </p>
+
+                <h1>
+                    Process Payment
+                </h1>
+
+            </div>
+
+        </header>
+
+
+
+        <div class="payment-layout">
+
+
+            <!-- VEHICLE DETAILS -->
+
+            <section class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <h2>
+                            Parking Summary
+                        </h2>
+
+                        <p>
+                            Review the vehicle's parking details.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="payment-details">
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Vehicle Number
+                        </span>
+
+                        <strong>
+                            {{ record["vehicle_number"] }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Owner
+                        </span>
+
+                        <strong>
+                            {{ record["owner_name"] }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Vehicle Type
+                        </span>
+
+                        <strong>
+                            {{ record["vehicle_type"] }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Parking Slot
+                        </span>
+
+                        <strong>
+                            {{ record["parking_slot"] }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Entry Time
+                        </span>
+
+                        <strong>
+                            {{ record["entry_time"] }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Exit Time
+                        </span>
+
+                        <strong>
+                            {{ leaving_time }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="payment-row">
+
+                        <span>
+                            Duration
+                        </span>
+
+                        <strong>
+
+                            {% if duration_minutes < 60 %}
+
+                                {{ duration_minutes }} minutes
+
+                            {% else %}
+
+                                {{ duration_minutes // 60 }}h
+                                {{ duration_minutes % 60 }}m
+
+                            {% endif %}
+
+                        </strong>
+
+                    </div>
+
+
+                </div>
+
+            </section>
+
+
+
+            <!-- PAYMENT -->
+
+            <section class="panel payment-card">
+
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <h2>
+                            Payment
+                        </h2>
+
+                        <p>
+                            Confirm the payment received from the customer.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="fee-display">
+
+                    <span>
+                        Parking Fee
+                    </span>
+
+                    <strong>
+                        ₹{{ "%.2f"|format(amount) }}
+                    </strong>
+
+                </div>
+
+
+                <form
+                    method="POST"
+                    action="/complete-payment/{{ record['id'] }}">
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Payment Method
+                        </label>
+
+
+                        <div class="payment-options">
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="Cash"
+                                    required>
+
+                                <span>
+                                    Cash
+                                </span>
+
+                            </label>
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="UPI">
+
+                                <span>
+                                    UPI / QR
+                                </span>
+
+                            </label>
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="Card">
+
+                                <span>
+                                    Card
+                                </span>
+
+                            </label>
+
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        class="auth-button">
+
+                        Confirm Payment Received
+
+                    </button>
+
+
+                </form>
+
+
+                <p class="payment-note">
+
+                    The actual payment is completed through
+                    the parking facility's cash counter,
+                    QR payment or card machine.
+
+                </p>
+
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+
+</html>

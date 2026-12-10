@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Vehicle Records | ParkFlow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+                <h2>ParkFlow</h2>
+                <span>Parking Management</span>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/dashboard">
+                <span>▦</span>
+                Dashboard
+            </a>
+
+            <a href="/parking">
+                <span>▣</span>
+                Parking
+            </a>
+
+            <a href="/vehicles" class="active">
+                <span>▤</span>
+                Vehicle Records
+            </a>
+
+            <a href="/queue">
+                <span>⇆</span>
+                Waiting Queue
+            </a>
+
+            <a href="/search">
+                <span>⌕</span>
+                Search & Sort
+            </a>
+
+            <a href="/reports">
+                <span>▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+    <a href="{{ url_for('logout') }}">
+        <span>←</span>
+        Logout
+    </a>
+</div>
+
+    </aside>
+
+
+
+    <!-- MAIN -->
+
+    <main class="main-content">
+
+
+        <header class="topbar">
+
+            <div>
+
+                <p class="page-label">
+                    RECORD MANAGEMENT
+                </p>
+
+                <h1>
+                    Vehicle Records
+                </h1>
+
+            </div>
+
+        </header>
+
+
+
+        <!-- VEHICLE RECORDS -->
+
+        <section class="panel records-panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        All Vehicle Records
+                    </h2>
+
+                    <p>
+                        Vehicle information stored in the parking database.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+
+            {% if records %}
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Vehicle Number
+                            </th>
+
+                            <th>
+                                Owner
+                            </th>
+
+                            <th>
+                                Vehicle Type
+                            </th>
+
+                            <th>
+                                Parking Slot
+                            </th>
+
+                            <th>
+                                Entry Time
+                            </th>
+
+                            <th>
+                                Leaving Time
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+
+                        {% for record in records %}
+
+
+                        <tr>
+
+                            <td>
+
+                                <strong>
+                                    {{ record["vehicle_number"] }}
+                                </strong>
+
+                            </td>
+
+
+                            <td>
+
+                                {{ record["owner_name"] }}
+
+                            </td>
+
+
+                            <td>
+
+                                {{ record["vehicle_type"] }}
+
+                            </td>
+
+
+                            <td>
+
+                                <span class="slot-badge">
+                                    {{ record["parking_slot"] }}
+                                </span>
+
+                            </td>
+
+
+                            <td>
+
+                                {{ record["entry_time"] }}
+
+                            </td>
+
+
+                            <td>
+
+                                {% if record["leaving_time"] %}
+
+                                    {{ record["leaving_time"] }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+
+                                {% if record["leaving_time"] %}
+
+                                    <span class="status-left">
+                                        Completed
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-active">
+                                        Currently Parked
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+
+                        {% endfor %}
+
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            {% else %}
+
+
+            <div class="empty-state">
+
+                <div>▤</div>
+
+                <h3>
+                    No vehicle records
+                </h3>
+
+                <p>
+                    Vehicles added through Parking Management
+                    will appear here.
+                </p>
+
+                <a href="/parking"
+                   class="small-button">
+
+                    Add Vehicle
+
+                </a>
+
+            </div>
+
+
+            {% endif %}
+
+
+        </section>
+
+
+
+        <!-- RECORD INFORMATION -->
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>
+                        Record Information
+                    </h2>
+
+                    <p>
+                        How vehicle records are managed.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="record-info-grid">
+
+
+                <div>
+
+                    <strong>
+                        Vehicle Entry
+                    </strong>
+
+                    <p>
+                        New vehicle details are entered through
+                        the Parking Management page.
+                    </p>
+
+                </div>
+
+
+                <div>
+
+                    <strong>
+                        Vehicle Exit
+                    </strong>
+
+                    <p>
+                        When a vehicle leaves, its leaving time
+                        is recorded and the parking slot becomes available.
+                    </p>
+
+                </div>
+
+
+                <div>
+
+                    <strong>
+                        Database
+                    </strong>
+
+                    <p>
+                        All records are stored in the SQLite
+                        parking database.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+</body>
+
+</html>
