@@ -53,7 +53,7 @@
         </nav>
 
         <div class="logout">
-            <a href="{{ url_for('logout') }}">
+            <a href="{{ url_for('logout', token=csrf_token()) }}">
                 <span>←</span>
                 Logout
             </a>

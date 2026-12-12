@@ -13,6 +13,15 @@ Staff can register and log in, park and exit vehicles, manage a waiting queue wh
 - **Search and sort**: look up vehicles and order records by any field
 - **Payments and reports**: fee collection and parking history
 
+## Security
+
+- Passwords hashed with Werkzeug; login lockout after 5 failed attempts in 15 minutes
+- CSRF tokens on every form and on logout
+- Entry time, vehicle type and payment method validated on the server
+- Debug mode off by default (enable with `FLASK_DEBUG=1` for local development only)
+
+Registration is open so anyone can try the demo. A real deployment would restrict who can create staff accounts.
+
 ## Data structures and algorithms used
 
 | Phase | Concept | Where it is used in ParkFlow |
@@ -20,13 +29,13 @@ Staff can register and log in, park and exit vehicles, manage a waiting queue wh
 | 1 – Linear | Linked list (insert / delete / traverse) | Vehicle records |
 | | Stack (linked-list based) | Completed parking history |
 | | Queue (linked-list based) | Waiting vehicles when the lot is full |
-| | Infix → postfix conversion and evaluation (stack) | Fee expression evaluation |
+| | Infix → postfix conversion and evaluation (stack) | Cross-checking the fee tariff in the built-in verification |
 | 2 – Hierarchical and graph | Binary tree, binary search tree | Parking slot organisation and lookup |
 | | Graph (BFS / DFS) | Parking lot layout and slot navigation |
 | 3 – Searching and sorting | Linear search, binary search | Vehicle record search |
 | | Merge sort, quick sort (with timing comparison) | Sorting parking records |
 | 4 – Problem solving | Greedy | Allocating slots to waiting vehicles |
-| | Dynamic programming | Parking fee calculation |
+| | Dynamic programming (bottom-up, `fee[m] = fee[m-60] + 20`) | Parking fee calculation |
 | | Backtracking | Slot assignment under constraints |
 
 All of these live in [`smart_parking.py`](smart_parking.py).
@@ -55,7 +64,7 @@ pip install -r requirements.txt
 python flask_app/app.py
 ```
 
-Then open http://127.0.0.1:5000 and register a staff account. The SQLite database (`parking.db`) is created automatically on first run.
+Then open http://127.0.0.1:5000 and register a staff account. The SQLite database (`parking.db`) is created automatically on first run. For a fixed session key, set the `FLASK_SECRET_KEY` environment variable; otherwise a random key is generated once and kept in a local `.secret_key` file.
 
 To try a data structure on its own in the terminal:
 

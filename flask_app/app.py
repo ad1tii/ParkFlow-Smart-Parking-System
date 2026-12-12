@@ -1,6 +1,9 @@
 import os
 import secrets
+import sqlite3
 import sys
+import time
+from datetime import timedelta
 from pathlib import Path
 
 
@@ -27,6 +30,7 @@ from werkzeug.security import (
 
 from flask import (
     Flask,
+    abort,
     flash,
     redirect,
     render_template,
@@ -66,7 +70,76 @@ app = Flask(
     static_folder="static"
 )
 
-app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+def load_secret_key():
+    # Use FLASK_SECRET_KEY when set. Otherwise keep one random key in a
+    # local file so sessions survive restarts (the file is git-ignored).
+    env_key = os.environ.get("FLASK_SECRET_KEY")
+
+    if env_key:
+        return env_key
+
+    key_file = ROOT_DIR / ".secret_key"
+
+    if key_file.exists():
+        return key_file.read_text().strip()
+
+    new_key = secrets.token_hex(32)
+    key_file.write_text(new_key)
+    return new_key
+
+
+app.secret_key = load_secret_key()
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+VEHICLE_TYPES = {
+    "Car", "Bike", "SUV", "Van", "Auto Rickshaw", "Truck", "Bus"
+}
+
+PAYMENT_METHODS = {"Cash", "UPI", "Card"}
+
+# Entry times are accepted up to this far in the past.
+MAX_ENTRY_AGE_DAYS = 30
+
+# Login lockout: this many failures within the window blocks the
+# username/IP pair until the window passes.
+MAX_LOGIN_FAILURES = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+failed_logins = {}
+
+
+# ============================================================
+# CSRF PROTECTION
+# ============================================================
+
+def get_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+
+    return session["csrf_token"]
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": get_csrf_token}
+
+
+@app.before_request
+def check_csrf_token():
+    if request.method != "POST":
+        return None
+
+    sent_token = request.form.get("csrf_token", "")
+    expected_token = session.get("csrf_token", "")
+
+    if not expected_token or not secrets.compare_digest(
+        sent_token, expected_token
+    ):
+        abort(400, description="Invalid or missing form token. "
+                               "Please reload the page and try again.")
 
 
 # ============================================================
@@ -83,6 +156,52 @@ def require_login():
     if "staff_id" not in session:
         flash("Please login first.")
         return redirect(url_for("login"))
+
+
+# ============================================================
+# ENTRY TIME HELPERS
+# ============================================================
+
+ENTRY_TIME_FORMATS = (
+    "%Y-%m-%dT%H:%M",
+    "%Y-%m-%dT%H:%M:%S",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%d %H:%M",
+)
+
+
+def parse_entry_time(text):
+    # Returns a datetime, or None when the text is not a valid time.
+    for time_format in ENTRY_TIME_FORMATS:
+        try:
+            return datetime.strptime(text, time_format)
+        except (ValueError, TypeError):
+            continue
+
+    return None
+
+
+def calculate_stay(record):
+    # Returns (leaving_time, duration_minutes, amount), or None when the
+    # stored entry time cannot be used.
+    entry_time = parse_entry_time(record["entry_time"])
+
+    if entry_time is None:
+        return None
+
+    leaving_time = datetime.now()
+
+    duration_minutes = max(
+        1,
+        int((leaving_time - entry_time).total_seconds() / 60)
+    )
+
+    try:
+        amount = parking_fee_dp(duration_minutes)
+    except ValueError:
+        return None
+
+    return leaving_time, duration_minutes, amount
 
 
 # ============================================================
@@ -171,7 +290,7 @@ def register():
 
             connection.commit()
 
-        except Exception:
+        except sqlite3.IntegrityError:
 
             connection.close()
 
@@ -219,6 +338,31 @@ def login():
             "password"
         ]
 
+        # ----------------------------------------------------
+        # LOCKOUT AFTER REPEATED FAILURES
+        # ----------------------------------------------------
+
+        attempt_key = (username.lower(), request.remote_addr)
+        now = time.time()
+
+        recent_failures = [
+            failure_time
+            for failure_time in failed_logins.get(attempt_key, [])
+            if now - failure_time < LOGIN_WINDOW_SECONDS
+        ]
+
+        if len(recent_failures) >= MAX_LOGIN_FAILURES:
+            failed_logins[attempt_key] = recent_failures
+
+            flash(
+                "Too many failed attempts. "
+                "Please try again in 15 minutes."
+            )
+
+            return render_template(
+                "login.html"
+            )
+
         connection = get_database()
 
         staff = connection.execute("""
@@ -242,8 +386,21 @@ def login():
             except (ValueError, TypeError):
                 password_valid = False
 
-            # Support an existing plain-text password once, then upgrade it.
-            if not password_valid and stored_password == password:
+            # Support an old plain-text password once, then upgrade it.
+            # Only for values that are not already hashes: otherwise the
+            # stored hash itself would work as a password.
+            is_hashed = stored_password.startswith(
+                ("scrypt:", "pbkdf2:")
+            )
+
+            if (
+                not password_valid
+                and not is_hashed
+                and secrets.compare_digest(
+                    stored_password.encode(),
+                    password.encode()
+                )
+            ):
                 password_valid = True
 
                 upgraded_password_hash = generate_password_hash(password)
@@ -260,6 +417,7 @@ def login():
                 upgrade_connection.close()
 
             if password_valid:
+                failed_logins.pop(attempt_key, None)
                 session.clear()
                 session["staff_id"] = staff["id"]
                 session["staff_name"] = staff["staff_name"]
@@ -267,6 +425,9 @@ def login():
                 return redirect(
                     url_for("dashboard")
                 )
+
+        recent_failures.append(now)
+        failed_logins[attempt_key] = recent_failures
 
         flash(
             "Invalid username or password."
@@ -283,6 +444,15 @@ def login():
 
 @app.route("/logout")
 def logout():
+    # The link carries the CSRF token so other sites cannot log staff out.
+    sent_token = request.args.get("token", "")
+    expected_token = session.get("csrf_token", "")
+
+    if not expected_token or not secrets.compare_digest(
+        sent_token, expected_token
+    ):
+        return redirect(url_for("dashboard"))
+
     session.clear()
     
     flash(
@@ -446,14 +616,55 @@ def parking():
                 url_for("parking")
             )
 
+        if vehicle_type not in VEHICLE_TYPES:
+
+            connection.close()
+            flash("Please choose a valid vehicle type.")
+            return redirect(url_for("parking"))
+
+        # ----------------------------------------------------
+        # VALIDATE ENTRY TIME
+        # ----------------------------------------------------
+
+        parsed_entry_time = parse_entry_time(entry_time)
+        now = datetime.now()
+
+        if parsed_entry_time is None:
+
+            connection.close()
+            flash("Please enter a valid entry time.")
+            return redirect(url_for("parking"))
+
+        if parsed_entry_time > now + timedelta(minutes=5):
+
+            connection.close()
+            flash("Entry time cannot be in the future.")
+            return redirect(url_for("parking"))
+
+        if parsed_entry_time < now - timedelta(days=MAX_ENTRY_AGE_DAYS):
+
+            connection.close()
+            flash(
+                "Entry time cannot be more than "
+                + str(MAX_ENTRY_AGE_DAYS)
+                + " days ago."
+            )
+            return redirect(url_for("parking"))
+
+        # Store one consistent format.
+        entry_time = parsed_entry_time.strftime("%Y-%m-%dT%H:%M")
+
         # ----------------------------------------------------
         # CHECK ACTIVE VEHICLE
         # ----------------------------------------------------
 
+        # Only vehicles that are still parked block a new entry, so a
+        # returning vehicle can park again after it has exited.
         existing_vehicle = connection.execute("""
             SELECT *
             FROM parking_records
             WHERE UPPER(REPLACE(vehicle_number, ' ', '')) = ?
+            AND leaving_time IS NULL
         """, (
             vehicle_number,
         )).fetchone()
@@ -463,8 +674,9 @@ def parking():
             connection.close()
 
             flash(
-                "This vehicle number has already been registered "
-                "and cannot be reused."
+                "This vehicle is already parked in "
+                + existing_vehicle["parking_slot"]
+                + "."
             )
 
             return redirect(
@@ -699,46 +911,20 @@ def process_exit(record_id):
             url_for("parking")
         )
 
-    try:
+    stay = calculate_stay(record)
 
-        entry_time = datetime.strptime(
-            record["entry_time"],
-            "%Y-%m-%dT%H:%M"
+    if stay is None:
+
+        flash(
+            "This record has an invalid entry time, "
+            "so the fee cannot be calculated."
         )
 
-    except ValueError:
+        return redirect(
+            url_for("parking")
+        )
 
-        try:
-
-            entry_time = datetime.strptime(
-                record["entry_time"],
-                "%Y-%m-%d %H:%M:%S"
-            )
-
-        except ValueError:
-
-            flash(
-                "Invalid entry time."
-            )
-
-            return redirect(
-                url_for("parking")
-            )
-
-    leaving_time = datetime.now()
-
-    duration_seconds = (
-        leaving_time - entry_time
-    ).total_seconds()
-
-    duration_minutes = max(
-        1,
-        int(duration_seconds / 60)
-    )
-
-    amount = parking_fee_dp(
-    duration_minutes
-)
+    leaving_time, duration_minutes, amount = stay
 
     return render_template(
         "payment.html",
@@ -761,9 +947,17 @@ def process_exit(record_id):
 )
 def complete_payment(record_id):
 
-    payment_method = request.form[
-        "payment_method"
-    ]
+    payment_method = request.form.get(
+        "payment_method", ""
+    )
+
+    if payment_method not in PAYMENT_METHODS:
+
+        flash("Please choose a valid payment method.")
+
+        return redirect(
+            url_for("process_exit", record_id=record_id)
+        )
 
     connection = get_database()
 
@@ -799,34 +993,22 @@ def complete_payment(record_id):
             url_for("parking")
         )
 
-    try:
+    stay = calculate_stay(record)
 
-        entry_time = datetime.strptime(
-            record["entry_time"],
-            "%Y-%m-%dT%H:%M"
+    if stay is None:
+
+        connection.close()
+
+        flash(
+            "This record has an invalid entry time, "
+            "so the fee cannot be calculated."
         )
 
-    except ValueError:
-
-        entry_time = datetime.strptime(
-            record["entry_time"],
-            "%Y-%m-%d %H:%M:%S"
+        return redirect(
+            url_for("parking")
         )
 
-    leaving_time = datetime.now()
-
-    duration_seconds = (
-        leaving_time - entry_time
-    ).total_seconds()
-
-    duration_minutes = max(
-        1,
-        int(duration_seconds / 60)
-    )
-
-    amount = parking_fee_dp(
-     duration_minutes
-    )
+    leaving_time, duration_minutes, amount = stay
 
     leaving_time_text = (
         leaving_time.strftime(
@@ -889,6 +1071,13 @@ def complete_payment(record_id):
 # ============================================================
 
 def assign_next_waiting_vehicle():
+    # Keep moving vehicles from the front of the queue into free slots
+    # until the lot is full or the queue is empty.
+    while assign_one_waiting_vehicle():
+        pass
+
+
+def assign_one_waiting_vehicle():
 
     connection = get_database()
 
@@ -900,7 +1089,7 @@ def assign_next_waiting_vehicle():
 
         connection.close()
 
-        return
+        return False
 
     waiting_queue = build_waiting_queue(
         connection
@@ -910,7 +1099,7 @@ def assign_next_waiting_vehicle():
 
         connection.close()
 
-        return
+        return False
 
     # Phase 1 Queue — DEQUEUE
     next_vehicle = waiting_queue.dequeue()
@@ -930,8 +1119,8 @@ def assign_next_waiting_vehicle():
 )
 
     if assigned_slot is None:
-           connection.close()
-           return
+        connection.close()
+        return False
     entry_time = datetime.now().strftime(
         "%Y-%m-%dT%H:%M"
     )
@@ -970,6 +1159,8 @@ def assign_next_waiting_vehicle():
 
     connection.commit()
     connection.close()
+
+    return True
 
 
 # ============================================================
@@ -1174,13 +1365,36 @@ def add_to_queue():
             url_for("queue")
         )
 
+    if vehicle_type not in VEHICLE_TYPES:
+
+        flash("Please choose a valid vehicle type.")
+
+        return redirect(
+            url_for("queue")
+        )
+
     connection = get_database()
 
-    # Check whether vehicle is already registered
+    # The queue is only for when the lot is full.
+    if get_available_slots(connection):
+
+        connection.close()
+
+        flash(
+            "Slots are available. "
+            "Park the vehicle directly instead of queueing it."
+        )
+
+        return redirect(
+            url_for("parking")
+        )
+
+    # Check whether vehicle is currently parked
     existing_vehicle = connection.execute("""
         SELECT *
         FROM parking_records
         WHERE UPPER(REPLACE(vehicle_number, ' ', '')) = ?
+        AND leaving_time IS NULL
     """, (
         vehicle_number,
     )).fetchone()
@@ -1190,8 +1404,9 @@ def add_to_queue():
         connection.close()
 
         flash(
-            "This vehicle number has already been registered "
-            "and cannot be reused."
+            "This vehicle is already parked in "
+            + existing_vehicle["parking_slot"]
+            + "."
         )
 
         return redirect(
@@ -1510,6 +1725,11 @@ if __name__ == "__main__":
 
     create_tables()
 
+    # Fill any free slots from the waiting queue left over from before.
+    assign_next_waiting_vehicle()
+
+    # Debug mode lets anyone who sees an error page run code, so it is
+    # off unless FLASK_DEBUG=1 is set.
     app.run(
-        debug=True
+        debug=os.environ.get("FLASK_DEBUG") == "1"
     )

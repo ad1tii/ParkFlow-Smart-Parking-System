@@ -87,7 +87,7 @@
 
 
        <div class="sidebar-bottom">
-    <a href="{{ url_for('logout') }}">
+    <a href="{{ url_for('logout', token=csrf_token()) }}">
         <span>←</span>
         Logout
     </a>
@@ -170,6 +170,7 @@
 
             <form method="POST"
                   action="{{ url_for('search') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 
                 <div style="

@@ -556,7 +556,7 @@
         </nav>
 
 <div class="sidebar-bottom">
-    <a href="{{ url_for('logout') }}">
+    <a href="{{ url_for('logout', token=csrf_token()) }}">
         <span>←</span>
         Logout
     </a>
@@ -779,6 +779,7 @@
                     method="POST"
                     action="{{ url_for('add_to_queue') }}"
                     class="queue-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 
                     <div class="form-group">
@@ -1104,6 +1105,7 @@
                             'remove_from_queue',
                             queue_id=vehicle.id
                         ) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                         <button
                             type="submit"

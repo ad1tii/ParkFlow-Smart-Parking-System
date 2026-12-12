@@ -284,6 +284,7 @@
                 <form
                     method="POST"
                     action="/complete-payment/{{ record['id'] }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 
                     <div class="form-group">

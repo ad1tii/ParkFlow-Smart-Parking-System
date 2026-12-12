@@ -2029,10 +2029,29 @@ def greedy_parking_allocation(
 
 
 
+# Longest stay the fee calculator accepts (60 days). Longer durations
+# point to a bad entry time and are rejected instead of priced.
+MAX_FEE_MINUTES = 60 * 24 * 60
+
+
 def parking_fee_dp(duration_minutes):
+    """
+    Bottom-up dynamic programming over minutes.
+
+    Base cases (first 4 hours) come from the tariff slabs. After that,
+    every extra started hour costs 20, so each state reuses the answer
+    from one hour earlier:
+
+        fee[m] = fee[m - 60] + 20      for m > 240
+    """
 
     if duration_minutes <= 0:
         return 0
+
+    if duration_minutes > MAX_FEE_MINUTES:
+        raise ValueError(
+            "Parking duration is too long to be valid"
+        )
 
     dp = [0] * (duration_minutes + 1)
 
@@ -2050,7 +2069,8 @@ def parking_fee_dp(duration_minutes):
         elif minute <= 240:
             dp[minute] = 90
         else:
-            dp[minute] = 90 + ((minute - 240 + 59) // 60) * 20
+            # Subproblem reuse: one hour less, plus one hourly charge.
+            dp[minute] = dp[minute - 60] + 20
 
     return dp[duration_minutes]
 
