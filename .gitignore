@@ -6,3 +6,8 @@ __pycache__/
 .env
 *.backup
 .DS_Store
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
